@@ -107,6 +107,22 @@ export function setCustomTTSVoice(voice: SpeechSynthesisVoice) {
   selectedVoice = voice;
 }
 
+/**
+ * Formats text for natural TTS output, ensuring proper pronunciation of acronyms like VSTEP -> [vi: step] ("Vee-step")
+ */
+export function formatTextForSpeech(text: string): string {
+  if (!text) return "";
+  return text
+    // Pronounce VSTEP as [vi: step] ("Vee-step")
+    .replace(/\bVSTEP\b/gi, "Vee-step")
+    .replace(/\bB1\b/g, "B-one")
+    .replace(/\bB2\b/g, "B-two")
+    .replace(/\bPart 3:?\b/gi, "Part Three:")
+    .replace(/\b\(5'\)\b/g, "5 minutes")
+    .replace(/\b\(1'\)\b/g, "1 minute")
+    .replace(/\b\(4'\)\b/g, "4 minutes");
+}
+
 export function speakText(
   text: string,
   options?: {
@@ -126,7 +142,8 @@ export function speakText(
   // Cancel any ongoing speech
   stopSpeaking();
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  const formattedText = formatTextForSpeech(text);
+  const utterance = new SpeechSynthesisUtterance(formattedText);
   currentUtterance = utterance;
 
   const voice = getSelectedTTSVoice();

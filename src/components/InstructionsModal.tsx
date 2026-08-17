@@ -25,9 +25,14 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ isOpen, on
             <Compass className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-800">
-              VSTEP Speaking Part 3 Format & Timing
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-800">
+                VSTEP Speaking Part 3 Format & Timing
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-mono font-semibold" title="Phonetic pronunciation">
+                /viː step/
+              </span>
+            </div>
             <p className="text-xs sm:text-sm text-slate-500">
               Topic Development (Phát Triển Chủ Đề) • Total Duration: 5 Minutes
             </p>
