@@ -1,5 +1,6 @@
 export type AppMode = "instructions" | "test" | "practice" | "results";
-export type AppTheme = "midnight" | "light" | "emerald" | "sunset";
+export type AppTheme = "light" | "warm" | "slate" | "midnight" | "sunset" | "emerald";
+export type AppLayout = "split" | "stacked";
 
 export interface MindMapNode {
   id: string;
