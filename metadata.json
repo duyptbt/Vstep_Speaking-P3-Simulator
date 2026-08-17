@@ -1,0 +1,10 @@
+{
+  "name": "VSTEP Speaking Part 3 Simulator",
+  "description": "VSTEP Speaking Part 3 Topic Development simulator featuring interactive mind map diagrams, 3 follow-up questions, split-view scratchpad, 1-minute prep timer, 4-minute response timer, live microphone recording, Band B1 & B2 model answers with British TTS, and combined audio/notes export.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
