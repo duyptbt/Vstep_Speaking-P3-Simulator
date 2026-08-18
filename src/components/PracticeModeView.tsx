@@ -521,6 +521,59 @@ export const PracticeModeView: React.FC<PracticeModeViewProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Level-Calibrated Sentence Frames */}
+            {currentLanguageKit.sentenceFrames && currentLanguageKit.sentenceFrames.length > 0 && (
+              <div className="space-y-2.5">
+                <h4 className={`text-xs font-bold uppercase tracking-wider ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                  Step-by-Step Sentence Frames:
+                </h4>
+                <div className="space-y-2">
+                  {currentLanguageKit.sentenceFrames.map((sf, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-3 rounded-xl border space-y-1.5 ${
+                        isLight ? "bg-indigo-50/40 border-indigo-100" : "bg-indigo-950/20 border-indigo-900/40"
+                      }`}
+                    >
+                      <span className={`text-[11px] font-bold uppercase tracking-wider ${isLight ? "text-indigo-800" : "text-indigo-300"}`}>
+                        {sf.stage}
+                      </span>
+                      <ul className="space-y-1 pl-1">
+                        {sf.templates.map((tpl, tIdx) => (
+                          <li key={tIdx} className={`text-xs leading-relaxed ${isLight ? "text-slate-800" : "text-slate-300"}`}>
+                            • "{tpl}"
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4-Minute Response Timing Formula */}
+            {currentLanguageKit.responseFormula && currentLanguageKit.responseFormula.length > 0 && (
+              <div className="space-y-2">
+                <h4 className={`text-xs font-bold uppercase tracking-wider ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                  ⏱️ 4-Minute Timing Strategy & Execution Formula:
+                </h4>
+                <div className="space-y-1.5">
+                  {currentLanguageKit.responseFormula.map((formula, fIdx) => (
+                    <div
+                      key={fIdx}
+                      className={`p-2.5 rounded-xl text-xs flex items-start gap-2 border font-mono ${
+                        isLight
+                          ? "bg-amber-50/60 border-amber-200 text-amber-900"
+                          : "bg-amber-950/20 border-amber-500/30 text-amber-300"
+                      }`}
+                    >
+                      <span>{formula}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Bilingual Pronunciation Guide */}
