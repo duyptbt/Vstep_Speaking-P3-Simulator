@@ -9,6 +9,7 @@ import { TestModeView } from "./components/TestModeView";
 import { PracticeModeView } from "./components/PracticeModeView";
 import { ResultsView } from "./components/ResultsView";
 import { AudioMergerModal } from "./components/AudioMergerModal";
+import { VoiceSelectorModal } from "./components/VoiceSelectorModal";
 import { Clock, Split, Sparkles, BookOpen, Compass, Palette, Columns, Rows } from "lucide-react";
 
 export default function App() {
@@ -19,11 +20,12 @@ export default function App() {
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [isInstructionsOpen, setIsInstructionsOpen] = useState<boolean>(false);
   const [isAudioToolOpen, setIsAudioToolOpen] = useState<boolean>(false);
+  const [isVoiceSelectorOpen, setIsVoiceSelectorOpen] = useState<boolean>(false);
 
   const theme = THEMES[currentTheme] || THEMES.light;
   const isLight = theme.isLight;
 
-  // Initialize Speech Synthesis Voices (Female British voice priority)
+  // Initialize Speech Synthesis Voices
   useEffect(() => {
     initializeTTSVoices();
   }, []);
@@ -63,6 +65,7 @@ export default function App() {
         }}
         onOpenInstructions={() => setIsInstructionsOpen(true)}
         onOpenAudioTool={() => setIsAudioToolOpen(true)}
+        onOpenVoiceSelector={() => setIsVoiceSelectorOpen(true)}
         currentTheme={currentTheme}
         onSelectTheme={setCurrentTheme}
         currentLayout={currentLayout}
@@ -86,6 +89,7 @@ export default function App() {
             questionSet={selectedSet}
             onFinishPractice={handleFinishPractice}
             currentTheme={currentTheme}
+            onOpenVoiceSelector={() => setIsVoiceSelectorOpen(true)}
           />
         )}
 
@@ -115,7 +119,7 @@ export default function App() {
             </h1>
 
             <p className={`max-w-2xl mx-auto text-sm sm:text-base leading-relaxed ${theme.textSecondary}`}>
-              Target <strong>Band B1 (4.0 - 5.5)</strong> & <strong>Band B2 (6.0 - 8.0)</strong> with real-time <strong>1-minute Prep Timer</strong>, <strong>4-minute Response Timer</strong>, split-view scratchpad notepad, interactive mind map diagram, bilingual EN & VI guides, British female TTS model answers, and multiple lighter & dark themes.
+              Target <strong>Band B1 (4.0 - 5.5)</strong> & <strong>Band B2 (6.0 - 8.0)</strong> with real-time <strong>1-minute Prep Timer</strong>, <strong>4-minute Response Timer</strong>, split-view scratchpad notepad, interactive mind map diagram, bilingual EN & VI guides, customizable British & International TTS voices, and multiple lighter & dark themes.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -144,6 +148,13 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Voice Selector Library Modal */}
+      <VoiceSelectorModal
+        isOpen={isVoiceSelectorOpen}
+        onClose={() => setIsVoiceSelectorOpen(false)}
+        currentTheme={currentTheme}
+      />
 
       {/* Instructions Modal */}
       <InstructionsModal

@@ -21,7 +21,8 @@ import {
   Sun,
   Moon,
   Columns,
-  Rows
+  Rows,
+  Headphones
 } from "lucide-react";
 
 interface HeaderProps {
@@ -31,6 +32,7 @@ interface HeaderProps {
   onSelectSet: (set: QuestionSet) => void;
   onOpenInstructions: () => void;
   onOpenAudioTool: () => void;
+  onOpenVoiceSelector: () => void;
   currentTheme: AppTheme;
   onSelectTheme: (theme: AppTheme) => void;
   currentLayout?: AppLayout;
@@ -44,6 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectSet,
   onOpenInstructions,
   onOpenAudioTool,
+  onOpenVoiceSelector,
   currentTheme,
   onSelectTheme,
   currentLayout = "split",
@@ -100,12 +103,12 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
             <p className={`text-[11px] ${theme.textMuted}`}>
-              1-Min Prep Timer + 4-Min Response Timer • Dual Layouts & Themes
+              1-Min Prep Timer + 4-Min Response Timer • Multi-Voice TTS & Themes
             </p>
           </div>
         </div>
 
-        {/* Question Set Selection, Themes & Navigation Bar */}
+        {/* Question Set Selection, Themes, Voices & Navigation Bar */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           
           {/* Question Set Selector */}
@@ -227,8 +230,8 @@ export const Header: React.FC<HeaderProps> = ({
             <Palette className={`w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none ${isLight ? "text-slate-500" : "text-slate-400"}`} />
           </div>
 
-          {/* TTS Voice Speed Controller */}
-          <TtsSpeedControl />
+          {/* TTS Voice Library & Speed Controller */}
+          <TtsSpeedControl isLight={isLight} onOpenVoiceSelector={onOpenVoiceSelector} />
 
           {/* Audio Merger & Downloader Tool Modal Button */}
           <button

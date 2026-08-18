@@ -1,11 +1,22 @@
 /**
- * Text-to-Speech Utility with Female British Voice as Primary Selection & Configurable Playback Speed
+ * Comprehensive Text-to-Speech Engine with Voice Selector, Regional Accents & Speed Control
  */
 
 let selectedVoice: SpeechSynthesisVoice | null = null;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
 const SPEED_STORAGE_KEY = "vstep_tts_speed";
+const VOICE_STORAGE_KEY = "vstep_selected_voice_uri";
+
+export interface VoiceOption {
+  voice: SpeechSynthesisVoice;
+  name: string;
+  lang: string;
+  regionLabel: string;
+  flag: string;
+  gender: "female" | "male" | "neutral";
+  isRecommended?: boolean;
+}
 
 export const TTS_SPEED_OPTIONS = [
   { label: "0.75x (Slow)", value: 0.75 },
@@ -36,50 +47,137 @@ export function setTTSPlaybackRate(rate: number): void {
   }
 }
 
+/**
+ * Determine gender guess based on voice name conventions
+ */
+function inferVoiceGender(name: string): "female" | "male" | "neutral" {
+  const lower = name.toLowerCase();
+  if (
+    lower.includes("female") ||
+    lower.includes("hazel") ||
+    lower.includes("sonia") ||
+    lower.includes("serena") ||
+    lower.includes("samantha") ||
+    lower.includes("victoria") ||
+    lower.includes("zira") ||
+    lower.includes("karen") ||
+    lower.includes("moira") ||
+    lower.includes("fiona") ||
+    lower.includes("tessa") ||
+    lower.includes("kate") ||
+    lower.includes("jenny") ||
+    lower.includes("aria") ||
+    lower.includes("anna") ||
+    lower.includes("ava")
+  ) {
+    return "female";
+  }
+  if (
+    lower.includes("male") ||
+    lower.includes("george") ||
+    lower.includes("daniel") ||
+    lower.includes("oliver") ||
+    lower.includes("alex") ||
+    lower.includes("fred") ||
+    lower.includes("david") ||
+    lower.includes("guy") ||
+    lower.includes("tom") ||
+    lower.includes("ryan") ||
+    lower.includes("brian") ||
+    lower.includes("arthur")
+  ) {
+    return "male";
+  }
+  return "neutral";
+}
+
+/**
+ * Format region label and flag from language code
+ */
+function getRegionInfo(lang: string, name: string): { regionLabel: string; flag: string } {
+  const l = lang.toLowerCase();
+  const n = name.toLowerCase();
+
+  if (l.includes("en-gb") || l.includes("en_gb") || n.includes("uk") || n.includes("british")) {
+    return { regionLabel: "British English (UK)", flag: "🇬🇧" };
+  }
+  if (l.includes("en-us") || l.includes("en_us") || n.includes("us") || n.includes("american")) {
+    return { regionLabel: "American English (US)", flag: "🇺🇸" };
+  }
+  if (l.includes("en-au") || l.includes("en_au") || n.includes("australia")) {
+    return { regionLabel: "Australian English", flag: "🇦🇺" };
+  }
+  if (l.includes("en-ca") || l.includes("en_ca") || n.includes("canada")) {
+    return { regionLabel: "Canadian English", flag: "🇨🇦" };
+  }
+  if (l.includes("en-ie") || l.includes("en_ie") || n.includes("ireland") || n.includes("irish")) {
+    return { regionLabel: "Irish English", flag: "🇮🇪" };
+  }
+  if (l.includes("en-in") || l.includes("en_in") || n.includes("india")) {
+    return { regionLabel: "Indian English", flag: "🇮🇳" };
+  }
+  if (l.includes("en-nz") || l.includes("en_nz") || n.includes("new zealand")) {
+    return { regionLabel: "New Zealand English", flag: "🇳🇿" };
+  }
+  if (l.includes("en-za") || l.includes("en_za") || n.includes("south africa")) {
+    return { regionLabel: "South African English", flag: "🇿🇦" };
+  }
+  return { regionLabel: "English", flag: "🌐" };
+}
+
+/**
+ * Initialize Speech Synthesis voices and select preferred voice from storage or British Female default
+ */
 export function initializeTTSVoices(onVoicesLoaded?: (voices: SpeechSynthesisVoice[]) => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     return;
   }
 
   const loadVoices = () => {
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || voices.length === 0) return;
+    const rawVoices = window.speechSynthesis.getVoices();
+    if (!rawVoices || rawVoices.length === 0) return;
 
-    // Search for Female British Voice (en-GB)
-    // Common British Female voices: Google UK English Female, Microsoft Hazel, Sonia, Serena, Fiona
-    const britishFemale = voices.find(
+    // Filter to English voices primarily
+    const englishVoices = rawVoices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+    const voicesPool = englishVoices.length > 0 ? englishVoices : rawVoices;
+
+    // Check if user previously picked a voice URI
+    const savedVoiceURI = localStorage.getItem(VOICE_STORAGE_KEY);
+    if (savedVoiceURI) {
+      const match = rawVoices.find((v) => v.voiceURI === savedVoiceURI || v.name === savedVoiceURI);
+      if (match) {
+        selectedVoice = match;
+        if (onVoicesLoaded) onVoicesLoaded(rawVoices);
+        window.dispatchEvent(new CustomEvent("vstep_tts_voice_changed", { detail: { voice: match } }));
+        return;
+      }
+    }
+
+    // Default search for Female British Voice (en-GB)
+    const britishFemale = voicesPool.find(
       (v) =>
-        (v.lang.toLowerCase() === "en-gb" || v.lang.toLowerCase().startsWith("en_gb")) &&
-        (v.name.toLowerCase().includes("female") ||
-          v.name.toLowerCase().includes("google uk english female") ||
-          v.name.toLowerCase().includes("hazel") ||
-          v.name.toLowerCase().includes("sonia") ||
-          v.name.toLowerCase().includes("serena") ||
-          v.name.toLowerCase().includes("fiona") ||
-          v.name.toLowerCase().includes("victoria"))
+        (v.lang.toLowerCase().includes("gb") || v.name.toLowerCase().includes("uk")) &&
+        inferVoiceGender(v.name) === "female"
     );
 
     if (britishFemale) {
       selectedVoice = britishFemale;
     } else {
       // Fallback 1: Any British voice (en-GB)
-      const anyBritish = voices.find((v) => v.lang.toLowerCase().includes("en-gb") || v.lang.toLowerCase().includes("en_gb"));
+      const anyBritish = voicesPool.find((v) => v.lang.toLowerCase().includes("gb") || v.name.toLowerCase().includes("uk"));
       if (anyBritish) {
         selectedVoice = anyBritish;
       } else {
         // Fallback 2: Any English Female voice
-        const anyEnglishFemale = voices.find(
-          (v) =>
-            v.lang.toLowerCase().startsWith("en") &&
-            (v.name.toLowerCase().includes("female") || v.name.toLowerCase().includes("samantha") || v.name.toLowerCase().includes("zira"))
-        );
-        selectedVoice = anyEnglishFemale || voices.find((v) => v.lang.toLowerCase().startsWith("en")) || voices[0];
+        const anyEnglishFemale = voicesPool.find((v) => inferVoiceGender(v.name) === "female");
+        selectedVoice = anyEnglishFemale || voicesPool[0];
       }
     }
 
     if (onVoicesLoaded) {
-      onVoicesLoaded(voices);
+      onVoicesLoaded(rawVoices);
     }
+    window.dispatchEvent(new CustomEvent("vstep_tts_voice_changed", { detail: { voice: selectedVoice } }));
   };
 
   loadVoices();
@@ -89,6 +187,55 @@ export function initializeTTSVoices(onVoicesLoaded?: (voices: SpeechSynthesisVoi
   }
 }
 
+/**
+ * Returns formatted and categorized voice list for the selector UI
+ */
+export function getAvailableVoiceOptions(): VoiceOption[] {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    return [];
+  }
+
+  const rawVoices = window.speechSynthesis.getVoices();
+  if (!rawVoices || rawVoices.length === 0) return [];
+
+  // Filter for English voices
+  const englishVoices = rawVoices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  const pool = englishVoices.length > 0 ? englishVoices : rawVoices;
+
+  // Deduplicate and decorate
+  const seenNames = new Set<string>();
+  const options: VoiceOption[] = [];
+
+  for (const voice of pool) {
+    if (seenNames.has(voice.name)) continue;
+    seenNames.add(voice.name);
+
+    const { regionLabel, flag } = getRegionInfo(voice.lang, voice.name);
+    const gender = inferVoiceGender(voice.name);
+    const isUK = regionLabel.includes("British");
+    const isRecommended = isUK && gender === "female";
+
+    options.push({
+      voice,
+      name: voice.name.replace(/Google\s+|Microsoft\s+|Apple\s+/gi, "").trim(),
+      lang: voice.lang,
+      regionLabel,
+      flag,
+      gender,
+      isRecommended
+    });
+  }
+
+  // Sort options: Recommended British female first, then British, then US, then others
+  return options.sort((a, b) => {
+    if (a.isRecommended && !b.isRecommended) return -1;
+    if (!a.isRecommended && b.isRecommended) return 1;
+    if (a.regionLabel.includes("British") && !b.regionLabel.includes("British")) return -1;
+    if (!a.regionLabel.includes("British") && b.regionLabel.includes("British")) return 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
 export function getSelectedTTSVoice(): SpeechSynthesisVoice | null {
   if (!selectedVoice && typeof window !== "undefined" && "speechSynthesis" in window) {
     initializeTTSVoices();
@@ -96,15 +243,12 @@ export function getSelectedTTSVoice(): SpeechSynthesisVoice | null {
   return selectedVoice;
 }
 
-export function getAllTTSVoices(): SpeechSynthesisVoice[] {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    return window.speechSynthesis.getVoices();
-  }
-  return [];
-}
-
-export function setCustomTTSVoice(voice: SpeechSynthesisVoice) {
+export function setSelectedTTSVoice(voice: SpeechSynthesisVoice): void {
   selectedVoice = voice;
+  if (typeof window !== "undefined") {
+    localStorage.setItem(VOICE_STORAGE_KEY, voice.voiceURI || voice.name);
+    window.dispatchEvent(new CustomEvent("vstep_tts_voice_changed", { detail: { voice } }));
+  }
 }
 
 /**
@@ -128,6 +272,7 @@ export function speakText(
   options?: {
     rate?: number;
     pitch?: number;
+    voice?: SpeechSynthesisVoice;
     onStart?: () => void;
     onEnd?: () => void;
     onError?: (err: any) => void;
@@ -146,10 +291,10 @@ export function speakText(
   const utterance = new SpeechSynthesisUtterance(formattedText);
   currentUtterance = utterance;
 
-  const voice = getSelectedTTSVoice();
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang || "en-GB";
+  const targetVoice = options?.voice || getSelectedTTSVoice();
+  if (targetVoice) {
+    utterance.voice = targetVoice;
+    utterance.lang = targetVoice.lang || "en-GB";
   } else {
     utterance.lang = "en-GB";
   }
@@ -174,6 +319,14 @@ export function speakText(
   window.speechSynthesis.speak(utterance);
 }
 
+/**
+ * Preview / test a specific voice
+ */
+export function previewVoice(voice: SpeechSynthesisVoice, speed?: number) {
+  const samplePhrase = `Welcome to Vee-step Speaking Part 3 Simulator. I am ${voice.name.replace(/Google\s+|Microsoft\s+/gi, "")}, ready to assist your topic development.`;
+  speakText(samplePhrase, { voice, rate: speed });
+}
+
 export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
@@ -187,4 +340,3 @@ export function isSpeaking(): boolean {
   }
   return false;
 }
-

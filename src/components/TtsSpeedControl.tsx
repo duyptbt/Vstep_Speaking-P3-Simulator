@@ -2,24 +2,37 @@ import React, { useState, useEffect } from "react";
 import {
   TTS_SPEED_OPTIONS,
   getTTSPlaybackRate,
-  setTTSPlaybackRate
+  setTTSPlaybackRate,
+  getSelectedTTSVoice
 } from "../utils/tts";
-import { Gauge, FastForward } from "lucide-react";
+import { Gauge, Headphones, Volume2 } from "lucide-react";
 
 interface TtsSpeedControlProps {
   variant?: "compact" | "badge" | "full";
   className?: string;
   isLight?: boolean;
+  onOpenVoiceSelector?: () => void;
 }
 
 export const TtsSpeedControl: React.FC<TtsSpeedControlProps> = ({
   variant = "compact",
   className = "",
-  isLight
+  isLight,
+  onOpenVoiceSelector
 }) => {
   const [currentSpeed, setCurrentSpeed] = useState<number>(() => getTTSPlaybackRate());
+  const [activeVoiceName, setActiveVoiceName] = useState<string>("");
 
   useEffect(() => {
+    const updateVoice = () => {
+      const v = getSelectedTTSVoice();
+      if (v) {
+        setActiveVoiceName(v.name.replace(/Google\s+|Microsoft\s+|Apple\s+/gi, "").trim());
+      }
+    };
+
+    updateVoice();
+
     const handleSpeedChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ rate: number }>;
       if (customEvent.detail && customEvent.detail.rate) {
@@ -27,9 +40,15 @@ export const TtsSpeedControl: React.FC<TtsSpeedControlProps> = ({
       }
     };
 
+    const handleVoiceChange = () => {
+      updateVoice();
+    };
+
     window.addEventListener("vstep_tts_speed_changed", handleSpeedChange);
+    window.addEventListener("vstep_tts_voice_changed", handleVoiceChange);
     return () => {
       window.removeEventListener("vstep_tts_speed_changed", handleSpeedChange);
+      window.removeEventListener("vstep_tts_voice_changed", handleVoiceChange);
     };
   }, []);
 
@@ -41,7 +60,16 @@ export const TtsSpeedControl: React.FC<TtsSpeedControlProps> = ({
   if (variant === "badge") {
     return (
       <div className={`inline-flex items-center gap-1.5 ${className}`}>
-        <span className="text-[11px] font-semibold text-slate-500">Speed:</span>
+        {onOpenVoiceSelector && (
+          <button
+            onClick={onOpenVoiceSelector}
+            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 border border-amber-500/30 text-amber-600 hover:bg-amber-500/20 transition flex items-center gap-1"
+            title="Browse all TTS Voices"
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            <span className="max-w-[120px] truncate">{activeVoiceName || "Voice Library"}</span>
+          </button>
+        )}
         <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800/80 p-0.5 border border-slate-200 dark:border-slate-700">
           {TTS_SPEED_OPTIONS.map((opt) => {
             const isSelected = Math.abs(currentSpeed - opt.value) < 0.01;
@@ -65,9 +93,26 @@ export const TtsSpeedControl: React.FC<TtsSpeedControlProps> = ({
     );
   }
 
-  // Compact dropdown
+  // Compact dropdown + Voice library trigger button
   return (
     <div className={`relative inline-flex items-center gap-1.5 ${className}`}>
+      {onOpenVoiceSelector && (
+        <button
+          onClick={onOpenVoiceSelector}
+          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${
+            isLight
+              ? "bg-white hover:bg-amber-50 text-slate-800 border-slate-300 hover:border-amber-400"
+              : "bg-slate-800 hover:bg-slate-750 text-amber-300 border-slate-700 hover:border-amber-500/50"
+          }`}
+          title="Browse All TTS Voices (British, US, AU & more)"
+        >
+          <Headphones className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+          <span className="max-w-[100px] sm:max-w-[130px] truncate hidden sm:inline">
+            {activeVoiceName || "Voices"}
+          </span>
+        </button>
+      )}
+
       <div className="relative">
         <select
           value={currentSpeed}
@@ -77,7 +122,7 @@ export const TtsSpeedControl: React.FC<TtsSpeedControlProps> = ({
         >
           {TTS_SPEED_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-              Voice: {opt.label}
+              Speed: {opt.label}
             </option>
           ))}
         </select>

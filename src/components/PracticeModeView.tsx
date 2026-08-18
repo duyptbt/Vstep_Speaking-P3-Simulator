@@ -31,12 +31,14 @@ interface PracticeModeViewProps {
   questionSet: QuestionSet;
   onFinishPractice: (result: TestResult) => void;
   currentTheme?: AppTheme;
+  onOpenVoiceSelector?: () => void;
 }
 
 export const PracticeModeView: React.FC<PracticeModeViewProps> = ({
   questionSet,
   onFinishPractice,
-  currentTheme = "light"
+  currentTheme = "light",
+  onOpenVoiceSelector
 }) => {
   const theme = THEMES[currentTheme] || THEMES.light;
   const isLight = theme.isLight;
@@ -168,7 +170,7 @@ export const PracticeModeView: React.FC<PracticeModeViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <TtsSpeedControl />
+          <TtsSpeedControl isLight={isLight} onOpenVoiceSelector={onOpenVoiceSelector} />
           <div className={`p-1 rounded-xl border flex items-center ${isLight ? "bg-slate-100 border-slate-200" : "bg-slate-800 border-slate-700"}`}>
             <button
               onClick={() => setSelectedBand("B1")}
